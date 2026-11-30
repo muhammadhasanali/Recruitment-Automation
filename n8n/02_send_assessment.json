@@ -1,0 +1,53 @@
+{
+  "name": "02 - Send Assessment Email",
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "send-assessment", "options": {} },
+      "id": "b2000000-0000-4000-8000-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "b2000000-0000-4000-8000-0000000000aa"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.body.email }}",
+        "subject": "=Next step for your {{ $json.body.position }} application",
+        "message": "=<p>Dear {{ $json.body.name }},</p><p>Thank you for applying for the <b>{{ $json.body.position }}</b> position. After reviewing your CV we would like to invite you to complete a short online assessment:</p><p><a href=\"{{ $json.body.assessment_link }}\">Start the assessment</a></p><p>Kind regards,<br>HR Team</p><hr><p dir=\"rtl\">عزيزي/عزيزتي {{ $json.body.name }}، شكرًا لتقديمك على وظيفة {{ $json.body.position }}. نود دعوتك لإكمال تقييم قصير عبر الرابط أعلاه.</p>",
+        "options": { "appendAttribution": false }
+      },
+      "id": "b2000000-0000-4000-8000-000000000002",
+      "name": "Send assessment email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [260, 0],
+      "credentials": { "gmailOAuth2": { "id": "", "name": "Gmail account" } }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://localhost:8000/api/candidates/{{ $('Webhook').item.json.body.candidate_id }}/assessment-sent",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [ { "name": "x-api-key", "value": "change-me" } ] },
+        "options": {}
+      },
+      "id": "b2000000-0000-4000-8000-000000000003",
+      "name": "Tell dashboard: sent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 0],
+      "retryOnFail": true,
+      "maxTries": 3
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [ [ { "node": "Send assessment email", "type": "main", "index": 0 } ] ] },
+    "Send assessment email": { "main": [ [ { "node": "Tell dashboard: sent", "type": "main", "index": 0 } ] ] }
+  },
+  "pinData": {},
+  "settings": { "executionOrder": "v1" },
+  "active": false
+}
